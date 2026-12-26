@@ -159,6 +159,11 @@ input[type=range]{width:100%}
 #obst.danger{background:#d70015;color:#fff;animation:blink 1s steps(2,start) infinite}
 @media (orientation:landscape){#obst{right:104px;font-size:min(4vw,30px)}}
 #majDate{font-size:12px;color:#35607f}
+/* Grand décompte avant le programme : transparent, ne bloque pas les boutons */
+#count{display:none;position:fixed;inset:0;z-index:1100;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;background:#00142455;text-align:center;text-shadow:0 0 18px #000c}
+#count b{font-size:min(75vh,62vw);line-height:1;color:#ffffffc8;font-variant-numeric:tabular-nums}
+#count span{font-size:min(8vh,7vw);font-weight:800;color:#ffffffe0}
+#count.go b{color:#30d158e0;font-size:min(55vh,42vw)}
 </style>
 </head>
 <body>
@@ -266,6 +271,7 @@ input[type=range]{width:100%}
 </section>
 <div id="pick"><div></div></div>
 <div id="obst" role="alert"></div>
+<div id="count" aria-live="assertive"><b></b><span></span></div>
 <div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -509,7 +515,7 @@ function runPlan(cad) {
   if (p.meters) { left = Math.max(0, p.meters - (rec.distance - plan.from)); $('phase').textContent = `${p.label} · reste ${Math.round(left)} m`; }
   else {
     left = Math.max(0, p.secs - age); $('phase').textContent = `${p.label} · ${mmss(Math.ceil(left))}`;
-    const c = Math.ceil(left); if (c <= 3 && c > 0 && plan.count !== c) { plan.count = c; beep(880, 1, .1); }
+    const c = Math.ceil(left); if (p.kind !== 'warm' && c <= 3 && c > 0 && plan.count !== c) { plan.count = c; beep(880, 1, .1); }
   }
   if (p.kind === 'work') {
     if (z.fc) msg = alarm('tHr', 'hr', hr, z.fc[0] / 100 * plan.fcmax, z.fc[1] / 100 * plan.fcmax, 90, age);
@@ -518,6 +524,27 @@ function runPlan(cad) {
   if (left <= 0) nextPhase();
   return msg;
 }
+/* 10 dernières secondes de l'échauffement : vérifié 5 fois par seconde pour ne sauter aucun chiffre */
+let goUntil = 0;
+function countdown() {
+  const p = rec && plan && !plan.done ? plan.list[plan.i] : null;
+  if (p && p.kind === 'warm') {
+    let left = p.secs - (now() - plan.at) / 1000;
+    const c = Math.ceil(left);
+    if (left <= 0) { nextPhase(); goUntil = now() + 1500; }
+    else if (c <= 10) {
+      if (plan.count !== c) { plan.count = c; beep(880, 1, .1); }
+      return drawCount(c, plan.zone.id + ' dans', false);
+    }
+  }
+  if (rec && now() < goUntil) return drawCount('GO !', plan.zone.id + ' · c’est parti', true);
+  $('count').style.display = 'none';
+}
+function drawCount(n, label, go) {
+  const el = $('count'); el.style.display = 'flex'; el.classList.toggle('go', go);
+  el.querySelector('b').textContent = n; el.querySelector('span').textContent = label;
+}
+setInterval(countdown, 200);
 function targets() {
   if (!plan) return '';
   const z = plan.zone, c = z.cad ? (z.cad[1] ? `${z.cad[0]}–${z.cad[1]}` : `${z.cad[0]}+`) + ' c/min' : 'cadence max';
