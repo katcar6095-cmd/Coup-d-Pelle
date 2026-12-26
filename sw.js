@@ -1,5 +1,5 @@
-const CACHE = 'aviron-v13';
-const FILES = ['./','index.html','core.js','manifest.json','logo.png','logo-snc.png','pacifico.woff2','icon-192.png','icon-512.png',
+const CACHE = 'aviron-v15';
+const FILES = ['./','index.html','core.js','manifest.json','logo-cdp.png','logo-snc.png','pacifico.woff2','icon-192.png','icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

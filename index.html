@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="only dark">
 <meta name="theme-color" content="#021526">
-<title>Aviron KATCAR</title>
+<title>Coup d'Pelle</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -115,11 +115,10 @@ input[type=range]{width:100%}
  #setup .fields{grid-template-columns:repeat(4,1fr)}
  #launch{padding:10px}
 }
-/* Logo KATCAR : médaillon rond qui fait 2 tours sur le côté à l'ouverture */
-#katcar{width:24vh;height:24vh;border-radius:50%;background:#fff;border:4px solid #0b5fa5;box-shadow:0 8px 22px #063a5c44;display:flex;align-items:center;justify-content:center;animation:spin 1.4s linear .4s 2}
-#katcar img{width:66%;height:66%;object-fit:contain}
+/* Logo Coup d'Pelle : fait 2 tours sur le côté à l'ouverture */
+#katcar{width:auto;height:33vh;max-width:84vw;object-fit:contain;animation:spin 1.4s linear .4s 2}
 @keyframes spin{from{transform:perspective(900px) rotateY(0)}to{transform:perspective(900px) rotateY(360deg)}}
-@media (orientation:landscape){#katcar{width:56vh;height:56vh;justify-self:center;align-self:center}}
+@media (orientation:landscape){#katcar{height:82vh;max-width:46vw;justify-self:center;align-self:center}}
 /* Case vent */
 .wrow{display:flex;align-items:center;justify-content:center;gap:4cqw;max-width:100%}
 .wrow svg{width:min(56cqh,30cqw);height:min(56cqh,30cqw);flex:none}
@@ -159,18 +158,20 @@ input[type=range]{width:100%}
 #obst{display:none;position:fixed;top:6px;left:6px;right:6px;z-index:1200;border-radius:14px;padding:8px;text-align:center;font-weight:800;font-size:min(7vw,30px);background:#ffd60a;color:#1f1600;pointer-events:none;box-shadow:0 6px 20px #000a}
 #obst.danger{background:#d70015;color:#fff;animation:blink 1s steps(2,start) infinite}
 @media (orientation:landscape){#obst{right:104px;font-size:min(4vw,30px)}}
+#majDate{font-size:12px;color:#35607f}
 </style>
 </head>
 <body>
 <section id="intro" class="page on">
   <div id="club"><img src="logo-snc.png" alt="SNC Aviron Compiègne"></div>
-  <div id="katcar"><img src="logo.png" alt="Logo KATCAR"></div>
+  <img id="katcar" src="logo-cdp.png" alt="Coup d’Pelle, logo KATCAR et pelles croisées">
   <div id="side">
     <h1>Prêt à ramer ?</h1>
     <ul><li>Allure 500 m</li><li>Cadence</li><li>Cardio</li><li>B1 à B7</li></ul>
     <button id="go">Démarrer</button>
     <div id="storm" role="status">Prévision d'orage : en attente de ta position</div>
     <div class="row2"><button data-rules>📘 Sécurité</button><button id="update">🔄 Mise à jour</button></div>
+    <small id="majDate"></small>
   </div>
   <svg id="waves" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 50Q150 10 300 50T600 50T900 50T1200 50T1500 50V120H0Z" fill="#1c7ea6" opacity=".35"/>
@@ -617,11 +618,16 @@ $('update').onclick = async () => {
   if (!navigator.onLine) return toast('Pas de connexion : mise à jour impossible');
   toast('Mise à jour en cours…');
   try {
-    await Promise.all(['./', 'index.html', 'core.js', 'sw.js', 'logo-snc.png', 'logo.png', 'pacifico.woff2'].map(f => fetch(f, { cache:'reload' })));
+    await Promise.all(['./', 'index.html', 'core.js', 'sw.js', 'logo-snc.png', 'logo-cdp.png', 'pacifico.woff2'].map(f => fetch(f, { cache:'reload' })));
     const r = await navigator.serviceWorker?.getRegistration(); await r?.update();
+    save('maj', now()); /* date retenue seulement si le chargement a réussi */
   } catch (e) {}
   location.reload();
 };
+
+/* Date de la dernière mise à jour ; à défaut, date de cette version */
+const VERSION = new Date(2026, 11, 26).getTime();
+$('majDate').textContent = 'Mis à jour le ' + new Date(Math.max(VERSION, +load('maj', 0))).toLocaleDateString('fr-FR');
 
 /* ---------- Écrans ---------- */
 let back = 'intro';
